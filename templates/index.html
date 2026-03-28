@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>AI Киносоветчик | Тёмный рыцарь кино</title>
+    <!-- Google Fonts для атмосферы -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,600;14..32,700&family=Cinema+Decorative:wght@400;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome 6 (бесплатные иконки) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: radial-gradient(circle at 20% 30%, #0a0c12 0%, #030507 100%);
+            font-family: 'Inter', 'Segoe UI', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 2rem 1.5rem;
+            position: relative;
+            color: #e0e5ec;
+        }
+
+        /* Эффект софита / прожектора (как в Готэме) */
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(ellipse at 50% 30%, rgba(0,20,30,0.2) 0%, rgba(0,0,0,0.85) 90%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Контейнер с "летучей мышью" и каркасом */
+        .bat-container {
+            max-width: 800px;
+            width: 100%;
+            background: rgba(8, 12, 18, 0.75);
+            backdrop-filter: blur(10px);
+            border-radius: 3rem 2rem 3rem 2rem;
+            border: 1px solid rgba(212, 175, 55, 0.25);
+            box-shadow: 0 25px 45px rgba(0,0,0,0.6), 0 0 0 1px rgba(212, 175, 55, 0.1) inset, 0 0 20px rgba(212, 175, 55, 0.1);
+            padding: 2rem 2rem 2.5rem;
+            transition: all 0.3s ease;
+            position: relative;
+            z-index: 2;
+        }
+
+        /* Логотип: крыло летучей мыши + неон */
+        .bat-header {
+            text-align: center;
+            margin-bottom: 1.2rem;
+            position: relative;
+        }
+
+        .bat-icon {
+            font-size: 3.2rem;
+            color: #d4af37;
+            text-shadow: 0 0 8px rgba(212, 175, 55, 0.7), 0 0 15px rgba(212, 175, 55, 0.3);
+            display: inline-block;
+            animation: pulseGlow 2.5s infinite alternate;
+        }
+
+        @keyframes pulseGlow {
+            0% { text-shadow: 0 0 2px #d4af37, 0 0 5px #aa8c2c; transform: scale(1);}
+            100% { text-shadow: 0 0 12px #f5e56b, 0 0 25px #c7a529; transform: scale(1.02);}
+        }
+
+        h1 {
+            font-family: 'Cinema Decorative', 'Inter', cursive;
+            font-weight: 700;
+            font-size: 2.5rem;
+            letter-spacing: 3px;
+            background: linear-gradient(135deg, #F5E7B2 0%, #d4af37 45%, #aa8c2e 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-transform: uppercase;
+            margin: 0.5rem 0 0.2rem;
+            filter: drop-shadow(0 2px 3px black);
+        }
+
+        .sub {
+            font-size: 0.95rem;
+            color: #9aaebf;
+            border-top: 1px dashed rgba(212, 175, 55, 0.5);
+            display: inline-block;
+            padding-top: 8px;
+            letter-spacing: 1px;
+        }
+
+        .tagline {
+            font-size: 0.9rem;
+            text-align: center;
+            margin-top: 8px;
+            color: #b7c9d6;
+            background: rgba(0,0,0,0.4);
+            display: inline-block;
+            padding: 4px 16px;
+            border-radius: 40px;
+            backdrop-filter: blur(2px);
+        }
+
+        /* форма */
+        .mood-form {
+            margin: 2rem 0 1rem;
+        }
+
+        textarea {
+            width: 100%;
+            background: #0f1219;
+            border: 1.5px solid #2a2f3a;
+            border-radius: 28px;
+            padding: 1.2rem 1.5rem;
+            font-size: 1.05rem;
+            font-family: 'Inter', monospace;
+            color: #f0f3fa;
+            resize: vertical;
+            transition: all 0.2s ease;
+            box-shadow: 0 6px 12px rgba(0,0,0,0.3);
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #d4af37;
+            box-shadow: 0 0 0 2px rgba(212, 175, 55, 0.3), 0 8px 20px black;
+            background: #0c0f17;
+        }
+
+        /* Кнопка - стиль брони Бэтмена */
+        .bat-button {
+            margin-top: 1.2rem;
+            background: linear-gradient(135deg, #1a1f2a 0%, #0b0e14 100%);
+            border: 1px solid #d4af37;
+            color: #d4af37;
+            padding: 0.9rem 2rem;
+            font-size: 1.2rem;
+            font-weight: 700;
+            border-radius: 60px;
+            cursor: pointer;
+            width: 100%;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            font-family: 'Inter', sans-serif;
+            backdrop-filter: blur(4px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.6);
+        }
+
+        .bat-button i {
+            font-size: 1.2rem;
+            transition: transform 0.2s;
+        }
+
+        .bat-button:hover {
+            background: #1e2433;
+            border-color: #f5df7e;
+            color: #ffea9e;
+            box-shadow: 0 0 12px rgba(212, 175, 55, 0.5);
+            transform: scale(1.01);
+        }
+
+        .bat-button:hover i {
+            transform: translateX(5px);
+        }
+
+        /* Карточка рекомендации */
+        .result-card {
+            margin-top: 2.2rem;
+            background: rgba(0, 0, 0, 0.65);
+            backdrop-filter: blur(12px);
+            border-radius: 2rem;
+            padding: 1.5rem 1.8rem;
+            border-left: 5px solid #d4af37;
+            border-right: 1px solid rgba(212,175,55,0.3);
+            animation: fadeSlideUp 0.5s ease-out;
+            box-shadow: 0 20px 30px -12px black;
+        }
+
+        @keyframes fadeSlideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .result-card h3 {
+            font-size: 1.6rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border-bottom: 1px solid rgba(212,175,55,0.4);
+            padding-bottom: 8px;
+            margin-bottom: 18px;
+            color: #f3e5ab;
+        }
+
+        .result-card h3 i {
+            font-size: 1.7rem;
+            color: #d4af37;
+        }
+
+        .movie-recommend {
+            font-size: 1.1rem;
+            line-height: 1.55;
+            color: #e2e8f0;
+        }
+
+        .movie-recommend strong {
+            color: #f5d742;
+            font-weight: 700;
+        }
+
+        /* бат-сигнал в футере */
+        .bat-footer {
+            margin-top: 2rem;
+            text-align: center;
+            font-size: 0.75rem;
+            color: #4f5a6b;
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .bat-footer i {
+            color: #7f6b2c;
+        }
+
+        /* адаптивность */
+        @media (max-width: 550px) {
+            .bat-container {
+                padding: 1.5rem;
+            }
+            h1 {
+                font-size: 1.8rem;
+            }
+            .bat-icon {
+                font-size: 2.4rem;
+            }
+            .result-card h3 {
+                font-size: 1.3rem;
+            }
+        }
+
+        /* Симуляция "прожектора" при ховере */
+        .bat-container:hover {
+            border-color: rgba(212, 175, 55, 0.5);
+            box-shadow: 0 30px 45px rgba(0,0,0,0.8), 0 0 0 2px rgba(212, 175, 55, 0.2) inset;
+        }
+    </style>
+</head>
+<body>
+<div class="bat-container">
+    <div class="bat-header">
+        <div class="bat-icon">
+            <i class="fas fa-bat"></i>
+        </div>
+        <h1>AI КИНОСОВЕТЧИК</h1>
+        <div class="tagline">
+            <i class="fas fa-moon"></i>  ГОТЭМ-АЛГОРИТМ  <i class="fas fa-cloud-moon"></i>
+        </div>
+        <p class="sub">"Я — возмездие. Я — ночь. Я — твой идеальный фильм."</p>
+    </div>
+
+    <form method="post" class="mood-form">
+        <textarea name="message" rows="3" placeholder="Опиши своё настроение, чувства или просто вбрось фразу...&#10;Например: «Чувствую себя загнанным в угол», «Хочу справедливости и экшена», «Тьма вокруг, но я не сдаюсь»" required>{{ user_text if user_text else '' }}</textarea>
+        <button type="submit" class="bat-button">
+            <i class="fas fa-search"></i> Запросить у Тёмного рыцаря <i class="fas fa-chevron-right"></i>
+        </button>
+    </form>
+
+    {% if recommendation %}
+    <div class="result-card">
+        <h3>
+            <i class="fas fa-film"></i> 
+            <span>КИНО-ОРАКУЛ</span>
+        </h3>
+        <div class="movie-recommend">
+            {{ recommendation|safe }}
+        </div>
+        <div style="margin-top: 1rem; font-size: 0.8rem; border-top: 1px dashed rgba(212,175,55,0.3); padding-top: 12px; text-align: right;">
+            <i class="fas fa-bolt"></i> Сигнал Бэтмена активирован
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="bat-footer">
+        <span><i class="fas fa-skull"></i> Готэм-сити</span>
+        <span><i class="fas fa-brain"></i> Нейросеть Кристофера Нолана</span>
+        <span><i class="fas fa-ticket-alt"></i> Справедливость в каждом кадре</span>
+    </div>
+</div>
+
+<!-- простой эффект бат-сигнала (динамический отблеск) -->
+<script>
+    // Добавляем немного динамики для интерактива: тень от кнопки при нажатии, подсветка формы
+    const btn = document.querySelector('.bat-button');
+    if(btn) {
+        btn.addEventListener('click', function(e) {
+            // легкая анимация "вжух"
+            this.style.transform = 'scale(0.98)';
+            setTimeout(() => { this.style.transform = ''; }, 150);
+        });
+    }
+
+    // Анимация появления результатов (дополнительно к CSS)
+    if(document.querySelector('.result-card')) {
+        // маленький звуковой эффект? нет, просто украшение
+        const resultBlock = document.querySelector('.result-card');
+        resultBlock.style.animation = 'fadeSlideUp 0.5s cubic-bezier(0.2, 0.9, 0.4, 1.1)';
+    }
+</script>
+</body>
+</html>
